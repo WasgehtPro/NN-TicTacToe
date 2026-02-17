@@ -34,8 +34,8 @@ while True:
 
     if aktuellerSpieler == 1:  # Agent
         kachel, einschaetzungen = agent.gib_besten_zug(spiel.feld, legal_moves, zufallsChance=0)
-        #for i, einschaetzung in enumerate(einschaetzungen):
-            #print(f"Agent bewertet Feld {i} mit: ", einschaetzung.item())
+        for i, einschaetzung in enumerate(einschaetzungen):
+            print(f"Agent bewertet Feld {i} mit: ", einschaetzung.item())
         print(f"Agent setzt auf Feld {kachel}")
 
     else:  # Human

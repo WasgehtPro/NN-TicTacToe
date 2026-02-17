@@ -35,49 +35,6 @@ zufallsReduktion = float(reduktion_input) if reduktion_input else REDUKTION
 print(f"Zufallschance: {zufallsChance}, Reduktionsfaktor: {zufallsReduktion}")
 print("---------------------------")
 
-def gib_optimale_einschaetzung(spielfeld, spieler):
-    # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
-    
-    gegner = -spieler
-    belohntes_spielfeld = torch.zeros(9, device=device)
-
-    for muster in siegesmuster:
-        felder = [spielfeld[i] for i in muster]
-        feldbelohnung = 0.0
-
-        if felder.count(gegner) == 2 and felder.count(spieler) == 0:
-            feldbelohnung += 2  # Blockt eine drohende Linie
-
-        elif felder.count(spieler) == 2 and felder.count(gegner) == 0:
-              feldbelohnung += 3  # Macht einen Gewinnenden Zug
-        
-        for i in muster:
-            if spielfeld[i] == 0:  # nur leere Felder belohnen
-              belohntes_spielfeld[i] += feldbelohnung
-
-    return belohntes_spielfeld
-
-def macht_gewinnenden_zug(spielfeld, kachel, spieler):
-    # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
-
-    if spielfeld[kachel] != 0:
-        print("Ungültiger Zug für Belohnungsfunktion: Feld bereits besetzt.")
-        return 0.0
-    
-    gegner = -spieler
-    belohnung = 0.0
-
-    for muster in siegesmuster:
-
-        if kachel not in muster:
-            continue
-        
-        felder = [spielfeld[i] for i in muster]
-        if felder.count(spieler) == 2 and felder.count(gegner) == 0:
-           belohnung += 1  # Macht einen Gewinnenden Zug
-
-    return belohnung
-
 spiel_index = 1
 spieler0Siege = 0
 spielerXSiege = 0
@@ -97,32 +54,32 @@ try:
         while spiel_ergebnis is None:
             spielfeld = spiel.feld.copy()
             legale_zuege = spiel.gib_legale_zuege()
-            
-            
 
-            
-            
-
-            if spielerAmZug == -1:
-              spielzug, einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
+            if spielerAmZug == 1:
+              spielzug, letzte_einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
               spiel.mache_zug(spielzug, spielerAmZug)
-
-              # mögliche Blocks belohnen
-              belohntes_spielfeld = gib_optimale_einschaetzung(spielfeld, spielerAmZug)
-
-              gewollte_einschaetzung = einschaetzungen.clone()
-              gewollte_einschaetzung += belohntes_spielfeld
-
-              if gewollte_einschaetzung.sum() != 0:
+              spiel_ergebnis = spiel.pruefe_spielende()
+              
+              gewollte_einschaetzung = letzte_einschaetzungen.clone().detach()
+              
+              if spiel_ergebnis == 1:
+                  gewollte_einschaetzung[spielzug] += 5  # Belohnung für Sieg
+              elif spiel_ergebnis == -1:
+                  gewollte_einschaetzung[spielzug] -= 5  # Strafe für Niederlage
+              elif spiel_ergebnis == 0:
+                  gewollte_einschaetzung[spielzug] += 0.5  # Kleine Belohnung für Unentschieden
+              
+              if spiel_ergebnis != None:
                   optimizer.zero_grad()
-                  loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
+                  loss = loss_fn(letzte_einschaetzungen, gewollte_einschaetzung)
                   loss.backward()
                   optimizer.step()
+                  
             else:
               spielzug = random.choice(legale_zuege)
               spiel.mache_zug(spielzug, spielerAmZug)
+              spiel_ergebnis = spiel.pruefe_spielende()
 
-            spiel_ergebnis = spiel.pruefe_spielende()
             spielerAmZug *= -1
 
         # Fortschritt anzeigen
@@ -132,11 +89,15 @@ try:
             print("Spieler 0 Siege: ", spieler0Siege)
             print("Unentschieden: ", unentschieden)
 
+        if spiel_index % 1500 == 0:
+            torch.save(agent.state_dict(), model_path)
+            print(f"Modell zwischengespeichert nach {spiel_index} Spielen.")
+
         # Zufallschance reduzieren
-        if zufallsChance > 1:
+        if zufallsChance > 5:
             zufallsChance *= zufallsReduktion
         else:
-            zufallsChance = 1
+            zufallsChance = 5
 
 
         # Siegstatistiken aktualisieren
