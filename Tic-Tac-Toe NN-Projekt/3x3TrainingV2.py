@@ -101,21 +101,22 @@ try:
             spiel.mache_zug(spielzug, spielerAmZug)
             spiel_ergebnis = spiel.pruefe_spielende()
 
-            # mögliche Blocks belohnen
-            belohntes_spielfeld = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
-            if spiel_ergebnis == spielerAmZug:
-              belohntes_spielfeld[spielzug] += 3  # zusätzlicher Bonus für Gewinnenden Zug
-            elif spiel_ergebnis == -spielerAmZug:
-              belohntes_spielfeld[spielzug] -= 3  # zusätzlicher Malus für Verlust
+            if spielerAmZug == 1:
+              # mögliche Blocks belohnen
+              belohntes_spielfeld = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
+              if spiel_ergebnis == spielerAmZug:
+                belohntes_spielfeld[spielzug] += 3  # zusätzlicher Bonus für Gewinnenden Zug
+              elif spiel_ergebnis == -spielerAmZug:
+                belohntes_spielfeld[spielzug] -= 3  # zusätzlicher Malus für Verlust
 
-            gewollte_einschaetzung = einschaetzungen.clone()
-            gewollte_einschaetzung += belohntes_spielfeld
+              gewollte_einschaetzung = einschaetzungen.clone()
+              gewollte_einschaetzung += belohntes_spielfeld
 
-            if gewollte_einschaetzung.sum() != 0:
-                optimizer.zero_grad()
-                loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
-                loss.backward()
-                optimizer.step()
+              if gewollte_einschaetzung.sum() != 0:
+                  optimizer.zero_grad()
+                  loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
+                  loss.backward()
+                  optimizer.step()
 
             spielerAmZug *= -1
 
@@ -124,7 +125,7 @@ try:
             print(f"Trainingsspiel {spiel_index} abgeschlossen. ZufallsChance: {zufallsChance:.2f}")
 
         # Zufallschance reduzieren
-        if zufallsChance > 0.001:
+        if zufallsChance > 0.1:
             zufallsChance *= zufallsReduktion
         else:
             zufallsChance = 0
