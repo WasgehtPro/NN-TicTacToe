@@ -103,24 +103,23 @@ try:
             spiel.mache_zug(spielzug, spielerAmZug)
             spiel_ergebnis = spiel.pruefe_spielende()
 
-            if spielerAmZug == 1:
-              # mögliche Blocks belohnen
-              belohnung = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
-              if spiel_ergebnis == spielerAmZug:
-                belohnung += 3  # zusätzlicher Bonus für Gewinnenden Zug
-              elif spiel_ergebnis == -spielerAmZug:
-                belohnung -= 3  # zusätzlicher Malus für Verlust
+            # mögliche Blocks belohnen
+            belohnung = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
+            if spiel_ergebnis == spielerAmZug:
+              belohnung += 3  # zusätzlicher Bonus für Gewinnenden Zug
+            elif spiel_ergebnis == -spielerAmZug:
+              belohnung -= 3  # zusätzlicher Malus für Verlust
 
-              gewollte_einschaetzung = einschaetzungen.clone()
-              gewollte_einschaetzung[spielzug] += belohnung
+            gewollte_einschaetzung = einschaetzungen.clone()
+            gewollte_einschaetzung[spielzug] += belohnung
 
-              if belohnung != 0:
-                  optimizer.zero_grad()
-                  loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
-                  loss.backward()
-                  optimizer.step()
+            if belohnung != 0:
+                optimizer.zero_grad()
+                loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
+                loss.backward()
+                optimizer.step()
 
-              spielerAmZug *= -1
+            spielerAmZug *= -1
 
         # Fortschritt anzeigen
         if spiel_index % 100 == 0:
