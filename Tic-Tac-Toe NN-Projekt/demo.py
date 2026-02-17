@@ -23,7 +23,7 @@ spiel = tictactoe(3, 3, 3)
 siegesmuster = spiel.siegesmuster
 spiel.leere_feld()
 
-aktuellerSpieler = -1
+aktuellerSpieler = 1
 spiel.zeige_feld()
 
 while True:
@@ -37,9 +37,6 @@ while True:
         #for i, einschaetzung in enumerate(einschaetzungen):
             #print(f"Agent bewertet Feld {i} mit: ", einschaetzung.item())
         print(f"Agent setzt auf Feld {kachel}")
-        belohnte_einschaetzungen = belohnung_fuer_block(spiel.feld, kachel, aktuellerSpieler)
-        for i, belohnung in enumerate(belohnte_einschaetzungen):
-            print(f"Belohnte Einschaetzung für Feld {i}: {belohnung.item()}")
 
     else:  # Human
         while True:

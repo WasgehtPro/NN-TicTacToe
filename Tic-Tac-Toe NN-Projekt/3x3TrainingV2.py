@@ -42,12 +42,11 @@ def gib_optimale_einschaetzung(spielfeld, spieler):
     belohntes_spielfeld = torch.zeros(9, device=device)
 
     for muster in siegesmuster:
-        print("Überprüfe Muster: ", muster)
         felder = [spielfeld[i] for i in muster]
         feldbelohnung = 0.0
 
         if felder.count(gegner) == 2 and felder.count(spieler) == 0:
-            feldbelohnung += 1  # Blockt eine drohende Linie
+            feldbelohnung += 2  # Blockt eine drohende Linie
 
         elif felder.count(spieler) == 2 and felder.count(gegner) == 0:
               feldbelohnung += 3  # Macht einen Gewinnenden Zug
@@ -99,12 +98,15 @@ try:
             spielfeld = spiel.feld.copy()
             legale_zuege = spiel.gib_legale_zuege()
             
-            spielzug, einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
+            
 
-            spiel.mache_zug(spielzug, spielerAmZug)
-            spiel_ergebnis = spiel.pruefe_spielende()
+            
+            
 
-            if spielerAmZug == 1:
+            if spielerAmZug == -1:
+              spielzug, einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
+              spiel.mache_zug(spielzug, spielerAmZug)
+
               # mögliche Blocks belohnen
               belohntes_spielfeld = gib_optimale_einschaetzung(spielfeld, spielerAmZug)
 
@@ -116,18 +118,25 @@ try:
                   loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
                   loss.backward()
                   optimizer.step()
+            else:
+              spielzug = random.choice(legale_zuege)
+              spiel.mache_zug(spielzug, spielerAmZug)
 
+            spiel_ergebnis = spiel.pruefe_spielende()
             spielerAmZug *= -1
 
         # Fortschritt anzeigen
         if spiel_index % 100 == 0:
             print(f"Trainingsspiel {spiel_index} abgeschlossen. ZufallsChance: {zufallsChance:.2f}")
+            print("Spieler 1 Siege: ", spielerXSiege)
+            print("Spieler 0 Siege: ", spieler0Siege)
+            print("Unentschieden: ", unentschieden)
 
         # Zufallschance reduzieren
-        if zufallsChance > 0.1:
+        if zufallsChance > 1:
             zufallsChance *= zufallsReduktion
         else:
-            zufallsChance = 0
+            zufallsChance = 1
 
 
         # Siegstatistiken aktualisieren
