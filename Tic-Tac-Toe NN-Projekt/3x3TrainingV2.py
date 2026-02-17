@@ -39,23 +39,21 @@ def belohnung_fuer_block(spielfeld, kachel, spieler):
     # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
 
     if spielfeld[kachel] != 0:
-        return 0.0
+        return torch.zeros(9, device=device)
     
     gegner = -spieler
-    belohnung = 0.0
-
+    belohntes_spielfeld = torch.zeros(9, device=device)
     for muster in siegesmuster:
         felder = [spielfeld[i] for i in muster]
 
         if kachel not in muster:
             if felder.count(gegner) == 2 and felder.count(spieler) == 0:
-              belohnung -= 1.0  # Blockt keine drohende Linie
+              belohntes_spielfeld[kachel] -= 1.0  # Blockt keine drohende Linie
 
         else:
           if felder.count(gegner) == 2 and felder.count(spieler) == 0:
-              belohnung += 1  # Blockt eine drohende Linie
-
-    return belohnung
+              belohntes_spielfeld[kachel] += 1  # Blockt eine drohende Linie
+    return belohntes_spielfeld
 
 def macht_gewinnenden_zug(spielfeld, kachel, spieler):
     # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
@@ -104,16 +102,16 @@ try:
             spiel_ergebnis = spiel.pruefe_spielende()
 
             # mögliche Blocks belohnen
-            belohnung = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
+            belohntes_spielfeld = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
             if spiel_ergebnis == spielerAmZug:
-              belohnung += 3  # zusätzlicher Bonus für Gewinnenden Zug
+              belohntes_spielfeld[spielzug] += 3  # zusätzlicher Bonus für Gewinnenden Zug
             elif spiel_ergebnis == -spielerAmZug:
-              belohnung -= 3  # zusätzlicher Malus für Verlust
+              belohntes_spielfeld[spielzug] -= 3  # zusätzlicher Malus für Verlust
 
             gewollte_einschaetzung = einschaetzungen.clone()
-            gewollte_einschaetzung[spielzug] += belohnung
+            gewollte_einschaetzung += belohntes_spielfeld
 
-            if belohnung != 0:
+            if gewollte_einschaetzung.sum() != 0:
                 optimizer.zero_grad()
                 loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
                 loss.backward()
@@ -126,7 +124,11 @@ try:
             print(f"Trainingsspiel {spiel_index} abgeschlossen. ZufallsChance: {zufallsChance:.2f}")
 
         # Zufallschance reduzieren
-        zufallsChance *= zufallsReduktion
+        if zufallsChance > 0.001:
+            zufallsChance *= zufallsReduktion
+        else:
+            zufallsChance = 0
+
 
         # Siegstatistiken aktualisieren
         if spiel_ergebnis == 1:
