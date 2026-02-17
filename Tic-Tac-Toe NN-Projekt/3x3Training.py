@@ -33,7 +33,7 @@ def reward_for_block(state, agent_player=1):
     #Kleine Belohnung, wenn der Agent einen drohenden Gewinn des Gegners blockt.
     opponent = -agent_player
     reward = 0.0
-    for pattern in tictactoe().siegesmuster:
+    for pattern in tictactoe.siegesmuster:
         values = [state[i] for i in pattern]
         if values.count(opponent) == 2 and values.count(0) == 1:
             reward += 0.5  # Blockt eine drohende Linie

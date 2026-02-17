@@ -35,24 +35,27 @@ zufallsReduktion = float(reduktion_input) if reduktion_input else REDUKTION
 print(f"Zufallschance: {zufallsChance}, Reduktionsfaktor: {zufallsReduktion}")
 print("---------------------------")
 
-def belohnung_fuer_block(spielfeld, kachel, spieler):
+def gib_optimale_einschaetzung(spielfeld, spieler):
     # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
-
-    if spielfeld[kachel] != 0:
-        return torch.zeros(9, device=device)
     
     gegner = -spieler
     belohntes_spielfeld = torch.zeros(9, device=device)
+
     for muster in siegesmuster:
+        print("Überprüfe Muster: ", muster)
         felder = [spielfeld[i] for i in muster]
+        feldbelohnung = 0.0
 
-        if kachel not in muster:
-            if felder.count(gegner) == 2 and felder.count(spieler) == 0:
-              belohntes_spielfeld[kachel] -= 1.0  # Blockt keine drohende Linie
+        if felder.count(gegner) == 2 and felder.count(spieler) == 0:
+            feldbelohnung += 1  # Blockt eine drohende Linie
 
-        else:
-          if felder.count(gegner) == 2 and felder.count(spieler) == 0:
-              belohntes_spielfeld[kachel] += 1  # Blockt eine drohende Linie
+        elif felder.count(spieler) == 2 and felder.count(gegner) == 0:
+              feldbelohnung += 3  # Macht einen Gewinnenden Zug
+        
+        for i in muster:
+            if spielfeld[i] == 0:  # nur leere Felder belohnen
+              belohntes_spielfeld[i] += feldbelohnung
+
     return belohntes_spielfeld
 
 def macht_gewinnenden_zug(spielfeld, kachel, spieler):
@@ -103,11 +106,7 @@ try:
 
             if spielerAmZug == 1:
               # mögliche Blocks belohnen
-              belohntes_spielfeld = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
-              if spiel_ergebnis == spielerAmZug:
-                belohntes_spielfeld[spielzug] += 3  # zusätzlicher Bonus für Gewinnenden Zug
-              elif spiel_ergebnis == -spielerAmZug:
-                belohntes_spielfeld[spielzug] -= 3  # zusätzlicher Malus für Verlust
+              belohntes_spielfeld = gib_optimale_einschaetzung(spielfeld, spielerAmZug)
 
               gewollte_einschaetzung = einschaetzungen.clone()
               gewollte_einschaetzung += belohntes_spielfeld
