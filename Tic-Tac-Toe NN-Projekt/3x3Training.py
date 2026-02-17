@@ -82,10 +82,12 @@ try:
         # Belohnungen berechnen
         if spiel_ergebnis == 0:
             final_reward = 1.0  # Unentschieden
+        elif spiel_ergebnis == 1:
+            final_reward = 2.0  # Agent gewinnt
         else:
-            final_reward = 2.0  # Gewinner belohnen
+            final_reward = -2.0  # Agent verliert
 
-        # Alle Targets vorberechnen
+        # Alle Targets vorberechnen (nur Agent Spieler 1 trainieren)
         next_q = 0
         targets = []
         for state, action, player in reversed(spielverlauf):
@@ -93,12 +95,9 @@ try:
             q_values = agent(state_tensor)
             target = q_values.detach().clone()
 
-            # Reward abhängig vom Spieler + Block-Belohnung
-            if player == 1:
-                reward = final_reward if spiel_ergebnis == player else (-2.0 if spiel_ergebnis == -player else 0.0)
-                reward += reward_for_block(state, agent_player=1)
-            else:
-                reward = -final_reward if spiel_ergebnis == player else (2.0 if spiel_ergebnis == -player else 0.0)
+            # Reward nur basierend auf Spielergebnis + Block-Belohnung
+            reward = final_reward
+            reward += reward_for_block(state, agent_player=1)
 
             # Q-Learning Update (einschaetzungen)
             target[action] = reward + gamma * next_q

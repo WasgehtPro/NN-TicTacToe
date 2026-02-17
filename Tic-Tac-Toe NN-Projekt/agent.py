@@ -23,8 +23,7 @@ class Tic_Tac_Toe_Agent(nn.Module):  # !!! (nn.Module) gibt an, von welcher Klas
         return self(torch.tensor(feld, dtype=torch.float32, device=device))
 
     def gib_besten_zug(self, feld, legale_zuege, zufallsChance=0):  # filtert ungueltige Zuege und gibt den als am besten bewerteten Zug
-        feld_tensor = self.gib_einschaetzung(feld)
-        einschaetzungen = self(feld_tensor)
+        einschaetzungen = self.gib_einschaetzung(feld)
 
         # ungueltige Zuege auf -inf setzen
         for i in range(len(einschaetzungen)):

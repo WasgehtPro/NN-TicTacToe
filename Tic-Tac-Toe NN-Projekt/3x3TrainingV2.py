@@ -1,0 +1,140 @@
+from ast import pattern
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import os
+from agent import Tic_Tac_Toe_Agent, device
+from tictactoe import tictactoe
+import random
+
+model_path = "tic_tac_toe_model_V2.pth"
+
+# --- Agent erstellen ---
+agent = Tic_Tac_Toe_Agent().to(device)
+
+# --- Falls ein gespeichertes Modell existiert, laden ---
+if os.path.exists(model_path):
+    agent.load_state_dict(torch.load(model_path, map_location=device))
+    print("Gespeichertes Modell geladen.")
+else:
+    print("Kein gespeichertes Modell gefunden. Neues Modell wird erstellt.")
+
+loss_fn = nn.MSELoss()
+optimizer = optim.Adam(agent.parameters(), lr=0.01)
+
+# --- Initiale Parameter ---
+CHANCE = 80.0  # Standardwert für zufällige Züge
+REDUKTION = 0.995  # Standardwert für die Reduktion der Zufallschance pro Spiel
+
+chance_input = input("Chance für zufälligen Zug (0-100) [Standard: " + str(CHANCE) + "]: ")
+zufallsChance = float(chance_input) if chance_input else CHANCE
+
+reduktion_input = input("Faktor um zufällige Chance pro Spiel zu reduzieren [Standard: " + str(REDUKTION) + "]: ")
+zufallsReduktion = float(reduktion_input) if reduktion_input else REDUKTION
+
+print(f"Zufallschance: {zufallsChance}, Reduktionsfaktor: {zufallsReduktion}")
+print("---------------------------")
+spiel = tictactoe(3, 3, 3)
+
+def belohnung_fuer_block(spielfeld, kachel, spieler):
+    # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
+
+    if spielfeld[kachel] != 0:
+        return 0.0
+    
+    gegner = -spieler
+    belohnung = 0.0
+
+    for muster in tictactoe().siegesmuster:
+        felder = [spielfeld[i] for i in muster]
+
+        if kachel not in muster:
+            if felder.count(gegner) == 2 and felder.count(spieler) == 0:
+              belohnung -= 1.0  # Blockt keine drohende Linie
+
+        else:
+          if felder.count(gegner) == 2 and felder.count(spieler) == 0:
+              belohnung += 1  # Blockt eine drohende Linie
+
+    return belohnung
+
+def macht_gewinnenden_zug(spielfeld, kachel, spieler):
+    # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
+
+    if spielfeld[kachel] != 0:
+        print("Ungültiger Zug für Belohnungsfunktion: Feld bereits besetzt.")
+        return 0.0
+    
+    gegner = -spieler
+    belohnung = 0.0
+
+    for muster in tictactoe().siegesmuster:
+
+        if kachel not in muster:
+            continue
+        
+        felder = [spielfeld[i] for i in muster]
+        if felder.count(spieler) == 2 and felder.count(gegner) == 0:
+           belohnung += 1  # Macht einen Gewinnenden Zug
+
+    return belohnung
+
+spiel_index = 1
+print("Training läuft... (Strg+C zum Beenden)")
+
+# Fortlaufendes Training
+try:
+    while True:
+        # Spiel initialisieren
+        spiel = tictactoe(3, 3, 3)
+        spielerAmZug = 1  # Agent startet immer
+        spielverlauf = []     # speichert spielfeld, aktion, spieler # "", zug welcher genommen wird, spieler welcher die aktion nimmt
+        spiel_ergebnis = None
+
+        while spiel_ergebnis is None:
+            spielfeld = spiel.feld.copy()
+            legale_zuege = spiel.gib_legale_zuege()
+            
+            spielzug, einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
+            spielverlauf.append([spielfeld, spielzug, spielerAmZug])
+
+            spiel.mache_zug(spielzug, spielerAmZug)
+            spiel_ergebnis = spiel.pruefe_spielende()
+
+            if spielerAmZug == 1:
+              # mögliche Blocks belohnen
+              belohnung = belohnung_fuer_block(spielfeld, spielzug, spielerAmZug)
+              if spiel_ergebnis == spielerAmZug:
+                belohnung += 3  # zusätzlicher Bonus für Gewinnenden Zug
+              elif spiel_ergebnis == -spielerAmZug:
+                belohnung -= 3  # zusätzlicher Malus für Verlust
+
+              gewollte_einschaetzung = einschaetzungen.clone()
+              gewollte_einschaetzung[spielzug] += belohnung
+
+              if belohnung != 0:
+                  optimizer.zero_grad()
+                  loss = loss_fn(einschaetzungen, gewollte_einschaetzung)
+                  loss.backward()
+                  optimizer.step()
+
+              spielerAmZug *= -1
+
+        # Fortschritt anzeigen
+        if spiel_index % 10 == 0:
+            print(f"Trainingsspiel {spiel_index} abgeschlossen. ZufallsChance: {zufallsChance:.2f}")
+            if spiel_ergebnis == -1:
+                print("Ergebnis: Agent gewinnt!")
+
+        # Zufallschance reduzieren
+        zufallsChance *= zufallsReduktion
+
+        spiel_index += 1
+        
+
+except KeyboardInterrupt:
+    print("\nTraining beendet durch Benutzer.")
+
+# --- Modell speichern ---
+torch.save(agent.state_dict(), model_path)
+print(f"Modell gespeichert unter '{model_path}'.")

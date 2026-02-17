@@ -42,7 +42,7 @@ class tictactoe:
     def zeige_feld(self):
         ausgabe = ""
         for i, kachel in enumerate(self.feld):
-            symbol = "X" if kachel == 1 else "O" if kachel == -1 else " "
+            symbol = "X" if kachel == 1 else "O" if kachel == -1 else str(i)
             ausgabe += symbol
             if (i + 1) % self.laenge != 0:
                 ausgabe += " | "
@@ -64,6 +64,15 @@ class tictactoe:
 
     def pruefe_unentschieden(self):
         return all(kachel != 0 for kachel in self.feld)
+    
+    def pruefe_spielende(self):
+        sieger = self.suche_sieger()
+        if sieger != 0:
+            return sieger
+        elif self.pruefe_unentschieden():
+            return 0
+        else:
+            return None
 
     def mache_zug(self, kachel, spieler):
         # nur leere Felder besetzen

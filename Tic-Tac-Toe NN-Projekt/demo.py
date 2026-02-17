@@ -3,7 +3,7 @@ import os
 from agent import Tic_Tac_Toe_Agent, device
 from tictactoe import tictactoe
 
-model_path = "tic_tac_toe_model.pth"
+model_path = "tic_tac_toe_model_V2.pth"
 
 # --- Load trained agent ---
 agent = Tic_Tac_Toe_Agent().to(device)
@@ -20,7 +20,7 @@ print("Du spielst als O (-1), Agent spielt als X (1).")
 spiel = tictactoe(3, 3, 3)
 spiel.leere_feld()
 
-aktuellerSpieler = 1  # Agent startet
+aktuellerSpieler = -1
 spiel.zeige_feld()
 
 while True:
@@ -32,7 +32,7 @@ while True:
     if aktuellerSpieler == 1:  # Agent
         kachel, einschaetzungen = agent.gib_besten_zug(spiel.feld, legal_moves, zufallsChance=0)
         for i, einschaetzung in enumerate(einschaetzungen):
-            print(f"Agent bewertet Feld {i} mit: ", einschaetzung)
+            print(f"Agent bewertet Feld {i} mit: ", einschaetzung.item())
         print(f"Agent setzt auf Feld {kachel}")
     else:  # Human
         while True:
