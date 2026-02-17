@@ -34,7 +34,6 @@ zufallsReduktion = float(reduktion_input) if reduktion_input else REDUKTION
 
 print(f"Zufallschance: {zufallsChance}, Reduktionsfaktor: {zufallsReduktion}")
 print("---------------------------")
-spiel = tictactoe(3, 3, 3)
 
 def belohnung_fuer_block(spielfeld, kachel, spieler):
     # kachel als zug, welcher die KI nehmen will, aber noch NICHT genommen hat
@@ -45,7 +44,7 @@ def belohnung_fuer_block(spielfeld, kachel, spieler):
     gegner = -spieler
     belohnung = 0.0
 
-    for muster in tictactoe().siegesmuster:
+    for muster in siegesmuster:
         felder = [spielfeld[i] for i in muster]
 
         if kachel not in muster:
@@ -68,7 +67,7 @@ def macht_gewinnenden_zug(spielfeld, kachel, spieler):
     gegner = -spieler
     belohnung = 0.0
 
-    for muster in tictactoe().siegesmuster:
+    for muster in siegesmuster:
 
         if kachel not in muster:
             continue
@@ -80,15 +79,19 @@ def macht_gewinnenden_zug(spielfeld, kachel, spieler):
     return belohnung
 
 spiel_index = 1
+spieler0Siege = 0
+spielerXSiege = 0
+unentschieden = 0
+spiel = tictactoe(3, 3, 3)
+siegesmuster = spiel.siegesmuster
 print("Training läuft... (Strg+C zum Beenden)")
 
 # Fortlaufendes Training
 try:
     while True:
         # Spiel initialisieren
-        spiel = tictactoe(3, 3, 3)
+        spiel.leere_feld()
         spielerAmZug = 1  # Agent startet immer
-        spielverlauf = []     # speichert spielfeld, aktion, spieler # "", zug welcher genommen wird, spieler welcher die aktion nimmt
         spiel_ergebnis = None
 
         while spiel_ergebnis is None:
@@ -96,7 +99,6 @@ try:
             legale_zuege = spiel.gib_legale_zuege()
             
             spielzug, einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
-            spielverlauf.append([spielfeld, spielzug, spielerAmZug])
 
             spiel.mache_zug(spielzug, spielerAmZug)
             spiel_ergebnis = spiel.pruefe_spielende()
@@ -121,19 +123,27 @@ try:
               spielerAmZug *= -1
 
         # Fortschritt anzeigen
-        if spiel_index % 10 == 0:
+        if spiel_index % 100 == 0:
             print(f"Trainingsspiel {spiel_index} abgeschlossen. ZufallsChance: {zufallsChance:.2f}")
-            if spiel_ergebnis == -1:
-                print("Ergebnis: Agent gewinnt!")
 
         # Zufallschance reduzieren
         zufallsChance *= zufallsReduktion
 
+        # Siegstatistiken aktualisieren
+        if spiel_ergebnis == 1:
+            spielerXSiege += 1
+        elif spiel_ergebnis == -1:
+            spieler0Siege += 1
+        elif spiel_ergebnis == 0:
+            unentschieden += 1
+
         spiel_index += 1
         
-
 except KeyboardInterrupt:
     print("\nTraining beendet durch Benutzer.")
+    print("Spieler 1 Siege: ", spielerXSiege)
+    print("Spieler 0 Siege: ", spieler0Siege)
+    print("Unentschieden: ", unentschieden)
 
 # --- Modell speichern ---
 torch.save(agent.state_dict(), model_path)

@@ -8,6 +8,7 @@ class tictactoe:
         self.siegesmuster = self.generiere_siegesmuster()  # berechnet alle Sieg-Kombinationen beim Start
 
     def generiere_siegesmuster(self):
+        print("Generiere Siegsmuster...")
         muster = []
 
         # Horizontale Linien
