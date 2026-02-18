@@ -50,26 +50,24 @@ try:
         spiel_ergebnis = None
 
         while spiel_ergebnis is None:
-            input = spiel.feld_zu_array(spiel.feld, spielerAmZug)
             legale_zuege = spiel.gib_legale_zuege()
 
-            zug, einschaetzung = agent.gib_besten_zug(input, legale_zuege)
-            if random.random() < zufallsChance:
+            zug, einschaetzung = None, None
+            
+            if spielerAmZug == -1:
+                input = spiel.feld_zu_array(spiel.feld, spielerAmZug)
+                zug, einschaetzung = agent.gib_besten_zug(input, legale_zuege)
+
+            if random.random() < zufallsChance or spielerAmZug == 1:
                 zug = random.choice(legale_zuege)
 
             spiel.mache_zug(zug, spielerAmZug)
             belohnung = None
 
             spiel_ergebnis = spiel.pruefe_spielende()
-            if spiel_ergebnis == spielerAmZug:  # Agent hat gewonnen
+            if spiel_ergebnis == -1:  # Agent hat gewonnen
                 belohnung = torch.tensor([0.0] * 9, dtype=torch.float32)
                 belohnung[zug] = 3.0  # Belohnung für den gewählten Zug
-
-            elif spiel_ergebnis == 0:  # Unentschieden
-                belohnung = torch.tensor([0.0] * 9, dtype=torch.float32)
-                belohnung[zug] = 0.5  # Belohnung für den gewählten Zug
-
-            if belohnung is not None:
                 optimizer.zero_grad()
                 loss = loss_fn(einschaetzung, belohnung)
                 loss.backward()
