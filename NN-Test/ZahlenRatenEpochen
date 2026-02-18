@@ -1,0 +1,38 @@
+import torch
+# Hyperparameters
+learning_rate, epochen = 0.1, 100
+
+# Seed für reproduzierbarkeit
+torch.manual_seed(42)
+
+# x wert erstellen
+#         Shape: 10 x 1 (10 reihen, 1 zeile)
+x = torch.randn(10, 1)
+w, b = torch.randn(1, 1, requires_grad=True), torch.ones(1, requires_grad=True)
+
+true_w = torch.tensor([[2.0]])
+true_b = torch.tensor(1.0)
+y_true = x @ true_w + true_b + torch.randn(10, 1) * 0.1 # kleine abfälschung
+
+for epoch in range(epochen):
+  # forward pass
+  # w muss 1 x 1 sein, damit matrixmultiplikation mit x (10 x 1) funktioniert
+  # a @ b -> a reihen mussen gleich sein wie b spalten oder so
+  y_pred = x @ w + b
+
+  # loss berechnen
+  loss = torch.mean((y_pred - y_true) ** 2)
+
+  # backward pass, berechnet updates für w und b
+  loss.backward()
+  
+  if epoch % 10 == 0:
+    print(f"Epoch {epoch}: Loss: {loss:.4f}, w: {w.item():.4f}, b: {b.item():.4f}")
+
+  # parameter anpassen
+  with torch.no_grad():
+    w -= learning_rate * w.grad
+    b -= learning_rate * b.grad
+
+  w.grad.zero_()
+  b.grad.zero_()
