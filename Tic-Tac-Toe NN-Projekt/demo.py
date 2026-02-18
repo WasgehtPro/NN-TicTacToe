@@ -1,11 +1,12 @@
 import torch
 import os
 from agent import Tic_Tac_Toe_Agent, device
+from agentV2 import Tic_Tac_Toe_Agent as model
 from tictactoe import tictactoe
 
 belohnung_fuer_block = None
 
-model_path = "tic_tac_toe_model_V2.pth"
+model_path = "tic_tac_toe_model_V3.pth"
 
 # --- Load trained agent ---
 agent = Tic_Tac_Toe_Agent().to(device)

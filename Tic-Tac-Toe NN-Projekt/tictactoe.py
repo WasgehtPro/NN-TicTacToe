@@ -81,3 +81,63 @@ class tictactoe:
             self.feld[kachel] = spieler
             return True
         return False
+    
+    def feld_zu_array(self, feld, spieler):
+        """Gebe ein Array zurück, in dem jedes Spielfeld durch 3 Werte kodiert ist.
+
+        Kodierung pro Feld (jeweils 3 Werte):
+        - [-1] (O)   -> [1, 0, 0]
+        - [0]  (leer)-> [0, 1, 0]
+        - [1]  (X)   -> [0, 0, 1]
+
+        Für ein 3x3-Brett ergibt das eine Liste mit 27 Einträgen.
+        """
+        out = []
+        for v in feld:
+            if v == -1:
+                out.extend([1, 0, 0])
+            elif v == 0:
+                out.extend([0, 1, 0])
+            elif v == 1:
+                out.extend([0, 0, 1])
+            else:
+                # unbekannter Wert: als leer behandeln
+                out.extend([0, 1, 0])
+
+        if spieler == 1:
+            out.append(0)
+        else:
+            out.append(1)
+
+        return out
+
+    def array_zu_feld(self, arr):
+        """Konvertiere ein 3-Zustände-pro-Feld-Array zurück in das interne Feld-Layout.
+
+        Erwartet eine Liste/iterable mit Länge = 3 * (laenge * hoehe) (z.B. 27 für 3x3).
+        Kodierung per Feld (je 3 Werte): [1,0,0] -> -1 (O), [0,1,0] -> 0 (leer), [0,0,1] -> 1 (X).
+        Bei unsicherer Eingabe wird der Index des maximalen Werts verwendet.
+        """
+        erwartete_laenge = 3 * (self.laenge * self.hoehe)
+        # Akzeptiere auch Arrays mit zusätzlichem Spieler-Bit (Länge erwartete_laenge+1)
+        if len(arr) not in (erwartete_laenge, erwartete_laenge + 1):
+            raise ValueError(f"Array muss Länge {erwartete_laenge} oder {erwartete_laenge+1} haben, ist aber {len(arr)}")
+
+        feld = []
+        for i in range(0, len(arr), 3):
+            tripel = list(arr[i:i+3])
+            # Schutz: falls Werte nicht exakt 0/1 sind, nimm Index des Maximalwerts
+            m = max(tripel)
+            if m == 0:
+                # alle null -> leer
+                feld.append(0)
+                continue
+            idx = tripel.index(m)
+            if idx == 0:
+                feld.append(-1)
+            elif idx == 1:
+                feld.append(0)
+            else:
+                feld.append(1)
+
+        return feld
