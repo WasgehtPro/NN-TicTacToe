@@ -7,8 +7,8 @@ x = torch.tensor(4.0, requires_grad=True)
 y = a + b
 z = x * y
 
-print(f"Result: {z}")
-# Result: 20
+print(f"Ergebnis: {z}")
+# Ergebnis: 20
 
 print(f"grad_fn for z: {z.grad_fn}")
 print(f"grad_fn for y: {y.grad_fn}")

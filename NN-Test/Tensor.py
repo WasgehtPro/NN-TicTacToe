@@ -1,10 +1,10 @@
 import torch
 
-data = [[1, 2, 3], [4, 5, 6]]
-my_tensor = torch.tensor(data)
+daten = [[1, 2, 3], [4, 5, 6]]
+mein_tensor = torch.tensor(daten)
 
-print(my_tensor)
+print(mein_tensor)
 
-print(f"Shape: {my_tensor.shape}")
-print(f"Datatype: {my_tensor.dtype}")
-print(f"Device: {my_tensor.device}")
+print(f"Shape: {mein_tensor.shape}")
+print(f"Datatype: {mein_tensor.dtype}")
+print(f"Device: {mein_tensor.device}")
