@@ -6,6 +6,7 @@ import os
 from agent import Tic_Tac_Toe_Agent, device
 from tictactoe import tictactoe
 import random
+import datetime
 
 model_path = "tic_tac_toe_model_V2.pth"
 
@@ -42,6 +43,7 @@ unentschieden = 0
 spiel = tictactoe(3, 3, 3)
 siegesmuster = spiel.siegesmuster
 print("Training läuft... (Strg+C zum Beenden)")
+zyklus_start = datetime.datetime.now()
 
 # Fortlaufendes Training
 try:
@@ -55,19 +57,19 @@ try:
             spielfeld = spiel.feld.copy()
             legale_zuege = spiel.gib_legale_zuege()
 
-            if spielerAmZug == 1:
+            if spielerAmZug == -1:
               spielzug, letzte_einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
               spiel.mache_zug(spielzug, spielerAmZug)
               spiel_ergebnis = spiel.pruefe_spielende()
               
               gewollte_einschaetzung = letzte_einschaetzungen.clone().detach()
               
-              if spiel_ergebnis == 1:
-                  gewollte_einschaetzung[spielzug] += 5  # Belohnung für Sieg
-              elif spiel_ergebnis == -1:
-                  gewollte_einschaetzung[spielzug] -= 5  # Strafe für Niederlage
+              if spiel_ergebnis == spielerAmZug:
+                  gewollte_einschaetzung[spielzug] += 1  # Belohnung für Sieg
+              elif spiel_ergebnis == -spielerAmZug:
+                  gewollte_einschaetzung[spielzug] -= 2  # Strafe für Niederlage
               elif spiel_ergebnis == 0:
-                  gewollte_einschaetzung[spielzug] += 0.5  # Kleine Belohnung für Unentschieden
+                  gewollte_einschaetzung[spielzug] += 0.1  # Kleine Belohnung für Unentschieden
               
               if spiel_ergebnis != None:
                   optimizer.zero_grad()
@@ -83,16 +85,16 @@ try:
             spielerAmZug *= -1
 
         # Fortschritt anzeigen
-        if spiel_index % 100 == 0:
+        if spiel_index % 3000 == 0:
             print(f"Trainingsspiel {spiel_index} abgeschlossen. ZufallsChance: {zufallsChance:.2f}")
+            print("Zeit seit letztem Zyklus: ", datetime.datetime.now() - zyklus_start)
+            zyklus_start = datetime.datetime.now()
+            torch.save(agent.state_dict(), model_path)
+            print(f"Modell zwischengespeichert nach {spiel_index} Spielen.")
             print("Spieler 1 Siege: ", spielerXSiege)
             print("Spieler 0 Siege: ", spieler0Siege)
             print("Unentschieden: ", unentschieden)
-
-        if spiel_index % 1500 == 0:
-            torch.save(agent.state_dict(), model_path)
-            print(f"Modell zwischengespeichert nach {spiel_index} Spielen.")
-
+            
         # Zufallschance reduzieren
         if zufallsChance > 5:
             zufallsChance *= zufallsReduktion

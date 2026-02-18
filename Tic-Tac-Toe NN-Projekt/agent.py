@@ -2,7 +2,8 @@ import torch
 import torch.nn as nn
 import random
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # Geraet (GPU, falls möglich, sonst CPU) ermittlen -> wird als Parameter bei spaeteren Funktionen benoetigt
+#device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # Geraet (GPU, falls möglich, sonst CPU) ermittlen -> wird als Parameter bei spaeteren Funktionen benoetigt
+device = torch.device("cpu")
 
 class Tic_Tac_Toe_Agent(nn.Module):  # !!! (nn.Module) gibt an, von welcher Klasse geerbt wird !!!
     def __init__(self):  # der Konstruktur gibt die neue Instanz aus, welche als "self" gespeichert wird
