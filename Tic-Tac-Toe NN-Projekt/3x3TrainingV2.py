@@ -1,14 +1,15 @@
-from ast import pattern
 import torch
 import torch.nn as nn
 import torch.optim as optim
 import os
-from agent import Tic_Tac_Toe_Agent, device
+from agent import Tic_Tac_Toe_Agent, device, print_device_info
 from tictactoe import tictactoe
 import random
 import datetime
 
 model_path = "tic_tac_toe_model_V2.pth"
+
+print_device_info()
 
 # --- Agent erstellen ---
 agent = Tic_Tac_Toe_Agent().to(device)
@@ -24,8 +25,10 @@ loss_fn = nn.MSELoss()
 optimizer = optim.Adam(agent.parameters(), lr=0.01)
 
 # --- Initiale Parameter ---
-CHANCE = 80.0  # Standardwert für zufällige Züge
-REDUKTION = 0.995  # Standardwert für die Reduktion der Zufallschance pro Spiel
+CHANCE = 80.0
+REDUKTION = 0.995
+GAMMA = 0.95
+SPIELE = 10000
 
 chance_input = input("Chance für zufälligen Zug (0-100) [Standard: " + str(CHANCE) + "]: ")
 zufallsChance = float(chance_input) if chance_input else CHANCE
@@ -33,7 +36,13 @@ zufallsChance = float(chance_input) if chance_input else CHANCE
 reduktion_input = input("Faktor um zufällige Chance pro Spiel zu reduzieren [Standard: " + str(REDUKTION) + "]: ")
 zufallsReduktion = float(reduktion_input) if reduktion_input else REDUKTION
 
-print(f"Zufallschance: {zufallsChance}, Reduktionsfaktor: {zufallsReduktion}")
+gamma_input = input("Gamma (Faktor für zukünftige Belohnungen, 0-1) [Standard: " + str(GAMMA) + "]: ")
+gamma = float(gamma_input) if gamma_input else GAMMA
+
+spiele_input = input("Wie viele Trainingsspiele (Zyklen) sollen laufen? [Standard: " + str(SPIELE) + "]: ")
+max_spiele = int(spiele_input) if spiele_input else SPIELE
+
+print(f"Zufallschance: {zufallsChance}, Reduktionsfaktor: {zufallsReduktion}, Gamma: {gamma}, Spiele: {max_spiele}")
 print("---------------------------")
 
 spiel_index = 1
@@ -41,48 +50,70 @@ spieler0Siege = 0
 spielerXSiege = 0
 unentschieden = 0
 spiel = tictactoe(3, 3, 3)
-siegesmuster = spiel.siegesmuster
 print("Training läuft... (Strg+C zum Beenden)")
 zyklus_start = datetime.datetime.now()
 
+
+def reward_for_block(state, siegesmuster, agent_player=1):
+    opponent = -agent_player
+    reward = 0.0
+    for pattern in siegesmuster:
+        values = [state[i] for i in pattern]
+        if values.count(opponent) == 2 and values.count(0) == 1:
+            reward += 0.5
+    return reward
+
 # Fortlaufendes Training
 try:
-    while True:
+    while spiel_index <= max_spiele:
         # Spiel initialisieren
         spiel.leere_feld()
-        spielerAmZug = 1  # Agent startet immer
+        spielerAmZug = 1
         spiel_ergebnis = None
+        spielverlauf = []
 
         while spiel_ergebnis is None:
-            spielfeld = spiel.feld.copy()
+            state = spiel.feld.copy()
             legale_zuege = spiel.gib_legale_zuege()
 
-            if spielerAmZug == -1:
-              spielzug, letzte_einschaetzungen = agent.gib_besten_zug(spielfeld, legale_zuege, zufallsChance)
-              spiel.mache_zug(spielzug, spielerAmZug)
-              spiel_ergebnis = spiel.pruefe_spielende()
-              
-              gewollte_einschaetzung = letzte_einschaetzungen.clone().detach()
-              
-              if spiel_ergebnis == spielerAmZug:
-                  gewollte_einschaetzung[spielzug] += 1  # Belohnung für Sieg
-              elif spiel_ergebnis == -spielerAmZug:
-                  gewollte_einschaetzung[spielzug] -= 2  # Strafe für Niederlage
-              elif spiel_ergebnis == 0:
-                  gewollte_einschaetzung[spielzug] += 0.1  # Kleine Belohnung für Unentschieden
-              
-              if spiel_ergebnis != None:
-                  optimizer.zero_grad()
-                  loss = loss_fn(letzte_einschaetzungen, gewollte_einschaetzung)
-                  loss.backward()
-                  optimizer.step()
-                  
-            else:
-              spielzug = random.choice(legale_zuege)
-              spiel.mache_zug(spielzug, spielerAmZug)
-              spiel_ergebnis = spiel.pruefe_spielende()
+            if not legale_zuege:
+                spiel_ergebnis = 0
+                break
 
+            if spielerAmZug == 1:
+                spielzug, _ = agent.gib_besten_zug(state, legale_zuege, zufallsChance)
+                spielverlauf.append((state, spielzug))
+            else:
+                spielzug = random.choice(legale_zuege)
+
+            spiel.mache_zug(spielzug, spielerAmZug)
+            spiel_ergebnis = spiel.pruefe_spielende()
             spielerAmZug *= -1
+
+        if spiel_ergebnis == 0:
+            final_reward = 1.0
+        elif spiel_ergebnis == 1:
+            final_reward = 2.0
+        else:
+            final_reward = -2.0
+
+        next_q = 0.0
+        targets = []
+        for state, action in reversed(spielverlauf):
+            state_tensor = torch.tensor(state, dtype=torch.float32, device=device)
+            q_values = agent(state_tensor)
+            target = q_values.detach().clone()
+            reward = final_reward + reward_for_block(state, spiel.siegesmuster, agent_player=1)
+            target[action] = reward + gamma * next_q
+            targets.append((state_tensor, target))
+            next_q = torch.max(target).item()
+
+        for state_tensor, target in reversed(targets):
+            optimizer.zero_grad()
+            q_values = agent(state_tensor)
+            loss = loss_fn(q_values, target.to(device))
+            loss.backward()
+            optimizer.step()
 
         # Fortschritt anzeigen
         if spiel_index % 3000 == 0:

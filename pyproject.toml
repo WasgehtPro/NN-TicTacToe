@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nn-tictactoe"
+version = "1.0.0"
+description = "Neural Network Tic-Tac-Toe game with PyTorch"
+authors = [{name = "NN-TicTacToe Author"}]
+license = {text = "MIT"}
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "torch>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=6.0",
+    "black",
+    "flake8",
+]
+
+[project.scripts]
+train = "tictactoe_training:main"
+demo = "demo:main"

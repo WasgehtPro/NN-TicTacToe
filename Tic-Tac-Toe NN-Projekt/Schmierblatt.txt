@@ -1,0 +1,43 @@
+Agent:
+- imports
+- device auf cuda stellen, falls möglich
+- klasse mit __init__
+  - super
+    nn verbindungen herstellen -> für TTT reichen input, hidden, output
+
+  - forward
+    input und dann hidden mit relu durchlaufen, dann output ohne
+    ausgabe ausgeben
+
+Spiel:
+- Prinzip: Spielfeld als Array aus Integern
+  -1: Sieler O besetzt dieses Feld
+  0: Feld ist leer
+  1: Spieler X besetzt dieses Feld
+
+- Helferfunktionen
+  leeres Feld erstellen
+  nach Sieger suchen -> -1 Spieler O, 0 niemand, 1 Spieler X
+  auf Unentschieden prüfen
+  nach legalen Zuegen filtern -> input fuer Agent sowie ausschlaggebend, ob das Spiel vorbei ist
+  Zug machen Spieler und Feld als Parameter
+  Funktion, um siegesmuster zu ermitteln -> spaeter groeßere Felder moeglich
+  Feld anzeigen
+
+Training:
+- agent erstellen
+- trainingsstand laden
+- gegen sich selbst spielen loop
+  - neues spiel erstellen
+    zug waehlen, dann machen
+    zug auswerten
+    zugverlauf speichern
+    zwischen spieler 1 und -1 wechseln
+  - spiel vorbei
+      alle belohnungen kalkulieren
+      dann alles updaten, damit vorherige Aenderungen nicht die naechste des gleichen Spiels beeinflussen
+        loss -> unterschield zwischen belohntem un unbelohntem zug ermitteln -> hat der agent richtig oder falsch gehandelt?
+        gradients mithilfe des optimizers loeschen
+        neue gradients erstellen mit backward()
+        gewichte additiv updaten
+- aenderungen speichern

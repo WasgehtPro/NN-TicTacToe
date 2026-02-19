@@ -3,7 +3,21 @@ import torch.nn as nn
 import random
 
 #device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # Geraet (GPU, falls möglich, sonst CPU) ermittlen -> wird als Parameter bei spaeteren Funktionen benoetigt
-device = torch.device("cpu")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def print_device_info():
+    hip_version = getattr(torch.version, "hip", None)
+    cuda_version = getattr(torch.version, "cuda", None)
+    print("Device:", device)
+    print("torch.cuda.is_available():", torch.cuda.is_available())
+    print("torch.version.cuda:", cuda_version)
+    print("torch.version.hip:", hip_version)
+    if torch.cuda.is_available():
+        try:
+            print("GPU:", torch.cuda.get_device_name(0))
+        except Exception as e:
+            print("GPU name unavailable:", e)
 
 class Tic_Tac_Toe_Agent(nn.Module):  # !!! (nn.Module) gibt an, von welcher Klasse geerbt wird !!!
     def __init__(self):  # der Konstruktur gibt die neue Instanz aus, welche als "self" gespeichert wird
@@ -21,20 +35,28 @@ class Tic_Tac_Toe_Agent(nn.Module):  # !!! (nn.Module) gibt an, von welcher Klas
         return x
 
     def gib_einschaetzung(self, feld):  # gibt tensor mit Q Wert (erwartete Belohnung?) fuer jeden Zug
-        return self(torch.tensor(feld, dtype=torch.float32, device=device))
+        x = torch.tensor(feld, dtype=torch.float32, device=device)
+        return self(x)
 
     def gib_besten_zug(self, feld, legale_zuege, zufallsChance=0):  # filtert ungueltige Zuege und gibt den als am besten bewerteten Zug
         einschaetzungen = self.gib_einschaetzung(feld)
 
-        # ungueltige Zuege auf -inf setzen
-        for i in range(len(einschaetzungen)):
-            if i not in legale_zuege:
-                einschaetzungen[i] = -float('inf')
-
         # zufaelliger Zug oder bester Zug
         if zufallsChance != 0 and random.randint(1, 100) <= zufallsChance:
             kachel = random.choice(legale_zuege)
-        else:
-            kachel = torch.argmax(einschaetzungen).item()
+            return kachel, einschaetzungen
 
+        # WICHTIG: ungueltige Zuege nur auf einer Kopie maskieren (nicht in-place auf dem Tensor,
+        # der ggf. spaeter fuer Backprop genutzt wird)
+        maskierte_einschaetzungen = einschaetzungen.clone()
+        illegale_indices = [i for i in range(len(maskierte_einschaetzungen)) if i not in legale_zuege]
+        if illegale_indices:
+            maskierte_einschaetzungen[illegale_indices] = -1e9
+
+        kachel = torch.argmax(maskierte_einschaetzungen).item()
         return kachel, einschaetzungen
+
+    def gib_besten_zug_inferenz(self, feld, legale_zuege, zufallsChance=0):
+        # wie gib_besten_zug, aber ohne Gradienten (fuer Demo/Gameplay)
+        with torch.inference_mode():
+            return self.gib_besten_zug(feld, legale_zuege, zufallsChance)

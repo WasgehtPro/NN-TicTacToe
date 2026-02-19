@@ -9,7 +9,7 @@ from agent import Tic_Tac_Toe_Agent, device
 from tictactoe import tictactoe
 
 
-MODEL_FILENAME = os.path.join(os.path.dirname(__file__), os.pardir, "tic_tac_toe_model_V3.pth")
+MODEL_FILENAME = os.path.join(os.path.dirname(__file__), os.pardir, "tic_tac_toe_model_V2.pth")
 
 
 class Schaltflaeche:
@@ -43,7 +43,7 @@ def lade_agent():
 	return agent
 
 
-def haupt():
+def main():
 	pygame.init()
 	groesse = 600
 	bildschirm = pygame.display.set_mode((groesse, groesse))
@@ -216,6 +216,4 @@ def haupt():
 	pygame.quit()
 
 
-if __name__ == "__main__":
-	haupt()
-
+main()
